@@ -1,0 +1,8 @@
+const C='qari-v20j',A=['./','./manifest.json','./icon-192.png','./icon-512.png','./apple-touch-icon.png','./favicon-64.png','./lib/pdf.worker.min.mjs','./lib/pdf-lib.min.js'];
+const clean=async r=>r.redirected?new Response(await r.blob(),{status:200,headers:r.headers}):r;
+self.addEventListener('install',e=>{self.skipWaiting();e.waitUntil(caches.open(C).then(c=>Promise.all(A.map(u=>fetch(u).then(async r=>{if(r.ok)await c.put(u,await clean(r))}).catch(()=>{})))))});
+self.addEventListener('activate',e=>e.waitUntil(caches.keys().then(k=>Promise.all(k.filter(x=>x!=C).map(x=>caches.delete(x)))).then(()=>clients.claim())));
+self.addEventListener('fetch',e=>{const q=e.request;if(q.method!='GET')return;
+if(q.mode=='navigate'){e.respondWith(fetch(q).then(async r=>{if(r.ok){const c=await caches.open(C);c.put('./',await clean(r.clone()))}return r}).catch(()=>caches.match('./')));return}
+e.respondWith(caches.match(q).then(r=>r||fetch(q).then(x=>{if(x.ok&&!x.redirected){const y=x.clone();caches.open(C).then(c=>c.put(q,y))}return x})))});
+self.addEventListener('fetch',e=>{const u=new URL(e.request.url);if(e.request.method=='POST'&&u.pathname=='/share-target'){e.respondWith((async()=>{const fd=await e.request.formData(),fs=fd.getAll('files'),c=await caches.open('qari-share');let i=0;for(const f of fs){if(f&&f.size)await c.put('/shared/'+Date.now()+'-'+(i++)+'/'+encodeURIComponent(f.name||'shared.pdf'),new Response(f,{headers:{'content-type':f.type||'application/pdf'}}))}const su=encodeURIComponent(((fd.get('url')||'')+' '+(fd.get('text')||'')).trim());return Response.redirect('/?shared='+fs.length+(su&&!fs.length?'&su='+su:''),303)})())}});
